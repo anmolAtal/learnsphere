@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LearnSphere – Learn Beyond Limits</title>
+
 <style>
 :root{
   --bg:#080d1c;--panel:#111b32;--panel2:#172440;
@@ -30,6 +32,7 @@ button{
 }
 button:hover{border-color:var(--cyan);transform:translateY(-2px)}
 button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .primary{background:linear-gradient(120deg,#536ff0,#8b61df);border:0}
 main{max-width:1150px;margin:auto;padding:30px 18px 60px}
 .hero{
@@ -78,6 +81,64 @@ label{display:block;color:#c6d2e9;font-size:14px;margin-top:8px}
 footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--border)}
 .hidden{display:none}
 .back{margin-bottom:20px}
+
+/* JARVI AI */
+#jarvi-launch{
+ position:fixed;right:18px;bottom:20px;z-index:9998;
+ background:linear-gradient(135deg,#075985,#2563eb);
+ color:white;border:0;border-radius:50px;padding:14px 21px;
+ font-size:16px;font-weight:bold;box-shadow:0 5px 25px #0005;
+}
+#jarvi-modal{
+ display:none;position:fixed;inset:0;z-index:9999;
+ background:#0009;align-items:center;justify-content:center;
+ padding:12px;font-family:Arial,sans-serif;
+}
+#jarvi-box{
+ width:100%;max-width:480px;height:min(680px,90vh);
+ background:#101827;color:white;border:1px solid #334155;
+ border-radius:20px;display:flex;flex-direction:column;
+ overflow:hidden;box-shadow:0 10px 40px #0008;
+}
+#jarvi-head{
+ padding:17px;background:#172554;display:flex;
+ justify-content:space-between;align-items:center;gap:8px;
+}
+#jarvi-head h3{margin:0;color:#67e8f9}
+#jarvi-head small{color:#cbd5e1}
+#jarvi-close{background:none;border:0;color:white;font-size:25px}
+#jarvi-messages{
+ flex:1;overflow-y:auto;padding:15px;display:flex;
+ flex-direction:column;gap:12px;
+}
+.jarvi-msg{
+ padding:12px 14px;border-radius:14px;max-width:90%;
+ white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;
+ font-size:14px;
+}
+.jarvi-user{align-self:flex-end;background:#1d4ed8}
+.jarvi-bot{align-self:flex-start;background:#263449}
+#jarvi-form{
+ display:flex;gap:8px;padding:12px;
+ border-top:1px solid #334155;
+}
+#jarvi-input{
+ flex:1;min-width:0;background:#263449;color:white;
+ border:1px solid #475569;border-radius:12px;
+ padding:12px;font-size:15px;outline:none;margin:0;
+}
+#jarvi-send{
+ background:#0284c7;color:white;border:0;
+ border-radius:12px;padding:0 17px;font-weight:bold;
+}
+#jarvi-send:disabled{opacity:.5}
+#jarvi-new{
+ background:none;color:#67e8f9;border:1px solid #67e8f9;
+ border-radius:8px;padding:6px 10px;
+}
+#jarvi-note{text-align:center;color:#94a3b8;font-size:10px;padding:7px}
+#jarvi-status{font-size:11px;color:#a5b4fc;padding:0 14px 8px}
+
 @media(max-width:600px){
  header{align-items:flex-start;flex-direction:column}
  nav{justify-content:flex-start}
@@ -85,177 +146,11 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
  main{padding:20px 13px 45px}
  .hero{padding:35px 17px}
  .tile{min-height:130px}
+ #jarvi-box{height:90vh}
 }
 </style>
 </head>
-  
-<!-- JARVI AI - LEARNSPHERE -->
-<style>
-#jarvi-launch{
- position:fixed;right:18px;bottom:20px;z-index:9998;
- background:linear-gradient(135deg,#075985,#2563eb);
- color:white;border:0;border-radius:50px;padding:14px 21px;
- font-size:16px;font-weight:bold;box-shadow:0 5px 25px #0005;
- cursor:pointer
-}
-#jarvi-modal{
- display:none;position:fixed;inset:0;z-index:9999;
- background:#0009;align-items:center;justify-content:center;
- padding:12px;font-family:Arial,sans-serif
-}
-#jarvi-box{
- width:100%;max-width:480px;height:min(680px,90vh);
- background:#101827;color:white;border:1px solid #334155;
- border-radius:20px;display:flex;flex-direction:column;
- overflow:hidden;box-shadow:0 10px 40px #0008
-}
-#jarvi-head{
- padding:17px;background:#172554;display:flex;
- justify-content:space-between;align-items:center
-}
-#jarvi-head h3{margin:0;color:#67e8f9}
-#jarvi-head small{color:#cbd5e1}
-#jarvi-close{background:none;border:0;color:white;font-size:25px}
-#jarvi-messages{
- flex:1;overflow-y:auto;padding:15px;display:flex;
- flex-direction:column;gap:12px
-}
-.jarvi-msg{
- padding:12px 14px;border-radius:14px;max-width:88%;
- white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;
- font-size:14px
-}
-.jarvi-user{align-self:flex-end;background:#1d4ed8}
-.jarvi-bot{align-self:flex-start;background:#263449}
-#jarvi-form{
- display:flex;gap:8px;padding:12px;
- border-top:1px solid #334155
-}
-#jarvi-input{
- flex:1;min-width:0;background:#263449;color:white;
- border:1px solid #475569;border-radius:12px;
- padding:12px;font-size:15px;outline:none
-}
-#jarvi-send{
- background:#0284c7;color:white;border:0;
- border-radius:12px;padding:0 17px;font-weight:bold
-}
-#jarvi-send:disabled{opacity:.5}
-#jarvi-new{
- background:none;color:#67e8f9;border:1px solid #67e8f9;
- border-radius:8px;padding:6px 10px
-}
-#jarvi-note{text-align:center;color:#94a3b8;font-size:10px;padding:5px}
-</style>
 
-<button id="jarvi-launch">🤖 Ask Jarvi AI</button>
-
-<div id="jarvi-modal">
- <div id="jarvi-box">
-  <div id="jarvi-head">
-   <div>
-    <h3>🤖 Jarvi AI</h3>
-    <small>Your Personal Learning Assistant</small>
-   </div>
-   <div>
-    <button id="jarvi-new">New Chat</button>
-    <button id="jarvi-close">×</button>
-   </div>
-  </div>
-
-  <div id="jarvi-messages">
-   <div class="jarvi-msg jarvi-bot">
-    Namaste! 👋 Main Jarvi AI hoon.
-    Aap apne kisi bhi subject ya topic ke baare mein mujhse sawaal pooch sakte hain.
-    Main aapko simple Hindi ya English mein samjhaunga.
-   </div>
-  </div>
-
-  <form id="jarvi-form">
-   <input id="jarvi-input" maxlength="3000"
-    placeholder="Ask me anything..." autocomplete="off" required>
-   <button id="jarvi-send" type="submit">Send</button>
-  </form>
-  <div id="jarvi-note">Jarvi AI can make mistakes. Verify important answers.</div>
- </div>
-</div>
-
-<script>
-(function(){
- const API_URL="YOUR_CLOUDFLARE_WORKER_URL";
-
- const modal=document.getElementById("jarvi-modal");
- const messages=document.getElementById("jarvi-messages");
- const input=document.getElementById("jarvi-input");
- const send=document.getElementById("jarvi-send");
- let history=[];
-
- function addMessage(text,type){
-  const div=document.createElement("div");
-  div.className="jarvi-msg "+(type==="user"?"jarvi-user":"jarvi-bot");
-  div.textContent=text;
-  messages.appendChild(div);
-  messages.scrollTop=messages.scrollHeight;
-  return div;
- }
-
- document.getElementById("jarvi-launch").onclick=()=>{
-  modal.style.display="flex";
-  input.focus();
- };
-
- document.getElementById("jarvi-close").onclick=()=>{
-  modal.style.display="none";
- };
-
- modal.onclick=e=>{
-  if(e.target===modal)modal.style.display="none";
- };
-
- document.getElementById("jarvi-new").onclick=()=>{
-  history=[];
-  messages.innerHTML="";
-  addMessage("Namaste! 👋 Naya chat shuru karein. Kya seekhna chahenge?","bot");
- };
-
- document.getElementById("jarvi-form").onsubmit=async e=>{
-  e.preventDefault();
-  const question=input.value.trim();
-  if(!question || send.disabled)return;
-
-  addMessage(question,"user");
-  history.push({role:"user",content:question});
-  input.value="";
-  send.disabled=true;
-
-  const loading=addMessage("Jarvi AI is thinking...","bot");
-
-  try{
-   const response=await fetch(API_URL,{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({messages:history.slice(-12)})
-   });
-
-   const data=await response.json();
-   if(!response.ok)throw new Error(data.error||"Request failed");
-
-   const answer=data.answer||"Koi jawab nahi mila.";
-   loading.textContent=answer;
-   history.push({role:"assistant",content:answer});
-  }catch(error){
-   loading.textContent="Connection problem! Please try again.";
-   history.pop();
-   console.error(error);
-  }finally{
-   send.disabled=false;
-   input.focus();
-   messages.scrollTop=messages.scrollHeight;
-  }
- };
-})();
-  </script>
-  
 <body>
 
 <header>
@@ -277,9 +172,55 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
   <small>Made for curious minds. Keep learning, keep growing.</small>
 </footer>
 
+<!-- JARVI AI BUTTON -->
+<button id="jarvi-launch">🤖 Ask Jarvi AI</button>
+
+<!-- JARVI AI CHAT WINDOW -->
+<div id="jarvi-modal">
+ <div id="jarvi-box">
+
+  <div id="jarvi-head">
+   <div>
+    <h3>🤖 Jarvi AI</h3>
+    <small>Your Personal Learning Assistant</small>
+   </div>
+   <div style="display:flex;gap:6px;align-items:center">
+    <button id="jarvi-new">New Chat</button>
+    <button id="jarvi-close">×</button>
+   </div>
+  </div>
+
+  <div id="jarvi-messages">
+   <div class="jarvi-msg jarvi-bot">
+    Namaste! 👋 Main Jarvi AI hoon.
+
+    Aap apne kisi bhi subject ya topic ke baare mein sawaal pooch sakte hain.
+
+    Main LearnSphere ke uploaded Notes mein jawab khojne ki koshish karunga.
+   </div>
+  </div>
+
+  <div id="jarvi-status">Notes abhi load nahi hue hain.</div>
+
+  <form id="jarvi-form">
+   <input id="jarvi-input" maxlength="3000"
+    placeholder="Ask your question..." autocomplete="off" required>
+   <button id="jarvi-send" type="submit">Send</button>
+  </form>
+
+  <div id="jarvi-note">
+   Jarvi AI searches uploaded LearnSphere Notes. Answers may be incomplete.
+  </div>
+ </div>
+</div>
+
 <script>
+/* ======================================
+   LEARNSPHERE MAIN WEBSITE
+====================================== */
+
 let hindi=false;
-let selectedClass="Class 10";
+let selectedClass="Class 11";
 let selectedSubject="Science";
 
 const subjects=[
@@ -288,8 +229,6 @@ const subjects=[
  ["🌍","Social Science","Discover history and geography"],
  ["📖","English","Improve language and communication"],
  ["💻","Computer","Learn technology and coding"],
- ["🧠","General Knowledge","Build your knowledge"]
-];
 
 function showHome(){
  document.getElementById("app").innerHTML=`
@@ -301,6 +240,283 @@ function showHome(){
  </section>
 
  <h2 class="section-title">${hindi?"आप क्या सीखना चाहते हैं?":"What do you want to learn?"}</h2>
+ <p class="sub">${hindi?"अपनी पसंद का विकल्प चुनें।":"Choose an option to get started."}</p>
+ <div class="grid">
+  <button class="tile" onclick="showPage('explore')"><span class="emoji">📚</span><strong>${hindi?"विषय पढ़ें":"Explore Subjects"}</strong><small>${hindi?"अपनी कक्षा और विषय चुनें":"Choose your class and subject"}</small></button>
+  <button class="tile" onclick="showPage('lessons')"><span class="emoji">🎬</span><strong>${hindi?"इंटरैक्टिव पाठ":"Interactive Lessons"}</strong><small>${hindi?"आसान तरीके से concepts समझें":"Understand concepts step by step"}</small></button>
+  <button class="tile" onclick="showPage('quiz')"><span class="emoji">🧩</span><strong>${hindi?"क्विज़ और अभ्यास":"Quiz & Practice"}</strong><small>${hindi?"अपनी जानकारी जाँचें":"Test what you have learned"}</small></button>
+  <button class="tile" onclick="showPage('about')"><span class="emoji">🚀</span><strong>${hindi?"हमारे बारे में":"About LearnSphere"}</strong><small>${hindi?"हमारे learning mission को जानें":"Discover our learning mission"}</small></button>
+ </div>
+
+ <h2 class="section-title">${hindi?"लोकप्रिय विषय":"Popular Subjects"}</h2>
+ <p class="sub">${hindi?"किसी विषय पर क्लिक करके आगे बढ़ें।":"Select a subject to begin exploring."}</p>
+ <div class="grid">
+ ${subjects.map(s=>`<button class="tile" onclick="openSubject('${s[1]}')"><span class="emoji">${s[0]}</span><strong>${hindi?translate(s[1]):s[1]}</strong><small>${s[2]}</small></button>`).join("")}
+ </div>
+ `;
+}
+
+function showPage(page){
+ const app=document.getElementById("app");
+
+ if(page==="explore"){
+ app.innerHTML=`
+ <button class="back" onclick="showHome()">← Back to Home</button>
+ <h1>${hindi?"अपनी पढ़ाई चुनें":"Explore Learning"}</h1>
+ <p class="sub">${hindi?"अपनी कक्षा और विषय चुनें।":"Select your class and subject."}</p>
+ <div class="panel">
+  <label>${hindi?"कक्षा चुनें":"Select Class"}</label>
+  <select id="classSelect" onchange="selectedClass=this.value;showPage('explore')">
+   ${Array.from({length:7},(_,i)=>`<option ${selectedClass==="Class "+(i+6)?"selected":""}>Class ${i+6}</option>`).join("")}
+  </select>
+  <label>${hindi?"विषय चुनें":"Select Subject"}</label>
+  <select id="subjectSelect" onchange="selectedSubject=this.value">
+   ${subjects.map(s=>`<option ${selectedSubject===s[1]?"selected":""}>${s[1]}</option>`).join("")}
+  </select>
+  <button class="primary" onclick="openSubject(document.getElementById('subjectSelect').value)">Continue →</button>
+ </div>
+ <h2 class="section-title">${hindi?"सभी विषय":"All Subjects"}</h2>
+ <div class="grid">
+ ${subjects.map(s=>`<button class="tile" onclick="openSubject('${s[1]}')"><span class="emoji">${s[0]}</span><strong>${hindi?translate(s[1]):s[1]}</strong><small>${s[2]}</small></button>`).join("")}
+ ${selectedClass==="Class 11"?`
+ <button class="tile" onclick="openSubject('Commerce')"><span class="emoji">📊</span><strong>Commerce</strong><small>Accountancy, Business Studies and Economics</small></button>`:""}
+ </div>`;
+ }
+
+ else if(page==="lessons"){
+ app.innerHTML=`
+ <button class="back" onclick="showHome()">← Back to Home</button>
+ <h1>🎬 ${hindi?"इंटरैक्टिव लर्निंग":"Interactive Learning"}</h1>
+ <p class="sub">${hindi?"सीखने के अलग-अलग तरीके":"Different ways to understand a topic."}</p>
+ <div class="grid">
+  <button class="tile" onclick="openSubject('Science')"><span class="emoji">🎞️</span><strong>Visual Lessons</strong><small>Learn with visual explanations</small></button>
+  <button class="tile" onclick="openSubject('Mathematics')"><span class="emoji">🧮</span><strong>Practice Models</strong><small>Understand through examples</small></button>
+  <button class="tile" onclick="openSubject('Social Science')"><span class="emoji">🗺️</span><strong>Diagrams & Maps</strong><small>Explore concepts visually</small></button>
+ </div>
+ <div class="panel"><h3>More learning features coming soon!</h3><p class="sub">Animated lessons, videos, interactive models and chapter-wise learning resources will be added step by step.</p></div>`;
+ }
+
+ else if(page==="quiz"){
+  showQuiz();
+ }
+
+ else if(page==="about"){
+ app.innerHTML=`
+ <button class="back" onclick="showHome()">← Back to Home</button>
+ <section class="hero"><div class="tag">OUR MISSION</div><h1>About LearnSphere</h1>
+ <p>LearnSphere is a student-focused learning platform designed to make education easier, more engaging and accessible.</p></section>
+ <div class="panel"><h2>Our Vision 🌟</h2><p class="sub">To help students learn through simple explanations, visual learning, practice and curiosity.</p>
+ <h2>Our Goal 🎯</h2><p class="sub">Build a useful learning space for students across different classes, subjects and boards.</p></div>`;
+ }
+}
+
+function openSubject(subject){
+ selectedSubject=subject;
+
+ if(subject==="Commerce"){
+  document.getElementById("app").innerHTML=`
+  <button class="back" onclick="showPage('explore')">← Back</button>
+  <section class="hero">
+   <div class="tag">CLASS 11 · COMMERCE</div>
+   <h1>📊 Commerce</h1>
+   <p>Choose your commerce subject and start learning.</p>
+  </section>
+  <h2 class="section-title">Commerce Subjects</h2>
+  <div class="grid">
+   <button class="tile" onclick="location.href='bst.html'">
+    <span class="emoji">📚</span>
+    <strong>Business Studies</strong>
+    <small>Chapter-wise Notes, Important Q&A and Quizzes</small>
+   </button>
+   <button class="tile" onclick="location.href='accountancy.html'">
+    <span class="emoji">🧮</span>
+    <strong>Accountancy</strong>
+    <small>Chapter-wise Notes, Questions and Answers</small>
+   </button>
+   <button class="tile" onclick="location.href='economics.html'">
+    <span class="emoji">📈</span>
+    <strong>Economics</strong>
+    <small>Learn economic concepts and chapters</small>
+   </button>
+  </div>`;
+  return;
+ }
+
+ document.getElementById("app").innerHTML=`
+ <button class="back" onclick="showPage('explore')">← Back to Subjects</button>
+ <section class="hero"><div class="tag">${selectedClass.toUpperCase()}</div><h1>${subject}</h1>
+ <p>Welcome to ${subject}. Choose a learning activity below.</p></section>
+ <h2 class="section-title">Learning options</h2>
+ <div class="grid">
+  <button class="tile" onclick="showChapterInfo('Chapter-wise Notes')"><span class="emoji">📝</span><strong>Chapter-wise Notes</strong><small>Simple and easy explanations</small></button>
+  <button class="tile" onclick="showChapterInfo('Visual Learning')"><span class="emoji">🎨</span><strong>Visual Learning</strong><small>Diagrams and visual concepts</small></button>
+  <button class="tile" onclick="showChapterInfo('Practice Questions')"><span class="emoji">✍️</span><strong>Practice Questions</strong><small>Improve your understanding</small></button>
+  <button class="tile" onclick="showPage('quiz')"><span class="emoji">🧩</span><strong>Take a Quiz</strong><small>Test your knowledge</small></button>
+ </div>
+ <div id="chapterInfo" class="panel"><h3>Start exploring!</h3><p class="sub">Select a learning option above.</p></div>`;
+}
+
+function showChapterInfo(type){
+ const box=document.getElementById("chapterInfo");
+ if(!box)return;
+ box.innerHTML=`
+ <h3>${type}</h3>
+ <p class="sub">This section is ready for learning content. Chapter-wise study material will be added in upcoming updates.</p>
+ <p><strong>Selected:</strong> ${selectedClass} · ${selectedSubject}</p>`;
+}
+
+const quizQuestions=[
+ {q:"Which planet is known as the Red Planet?",a:["Earth","Mars","Jupiter","Venus"],correct:1,why:"Mars is called the Red Planet because of its reddish appearance."},
+ {q:"What is 12 × 8?",a:["84","92","96","108"],correct:2,why:"12 multiplied by 8 equals 96."},
+ {q:"Which gas do plants absorb from the air?",a:["Oxygen","Carbon dioxide","Nitrogen","Hydrogen"],correct:1,why:"Plants use carbon dioxide during photosynthesis."}
+];
+
+let qIndex=0,score=0;
+
+function showQuiz(){
+ qIndex=0;score=0;renderQuestion();
+}
+
+function renderQuestion(){
+ const app=document.getElementById("app");
+
+ if(qIndex>=quizQuestions.length){
+ app.innerHTML=`
+ <button class="back" onclick="showHome()">← Home</button>
+ <div class="hero"><div class="tag">QUIZ COMPLETED</div><h1>🎉 Great Work!</h1>
+ <h2>Your score: ${score} / ${quizQuestions.length}</h2>
+ <p>${score===3?"Excellent! Perfect score.":"Good effort! Keep learning and try again."}</p>
+ <button class="primary" onclick="showQuiz()">Try Again</button></div>`;
+ return;
+ }
+
+ let q=quizQuestions[qIndex];
+
+ app.innerHTML=`
+ <button class="back" onclick="showHome()">← Back to Home</button>
+ <h1>🧩 Quick Quiz</h1>
+ <p class="sub">Question ${qIndex+1} of ${quizQuestions.length}</p>
+ <div class="panel"><div class="question">${q.q}</div>
+ ${q.a.map((a,i)=>`<button class="option" onclick="answer(${i})">${a}</button>`).join("")}
+ <div id="message"></div></div>`;
+}
+
+function answer(choice){
+ const q=quizQuestions[qIndex];
+ const msg=document.getElementById("message");
+ if(!msg||msg.dataset.done)return;
+
+ msg.dataset.done="yes";
+
+ if(choice===q.correct){
+  score++;
+  msg.innerHTML="✅ Correct! "+q.why;
+ }else{
+  msg.innerHTML="❌ Not quite. Correct answer: "+q.a[q.correct]+". "+q.why;
+ }
+
+ document.querySelectorAll(".option").forEach(b=>b.disabled=true);
+
+ const next=document.createElement("button");
+ next.className="primary";
+ next.textContent="Next Question →";
+ next.style.marginTop="15px";
+ next.onclick=()=>{qIndex++;renderQuestion();};
+ msg.after(next);
+}
+
+function translate(word){
+ const dict={
+  "Science":"विज्ञान",
+  "Mathematics":"गणित",
+  "Social Science":"सामाजिक विज्ञान",
+  "English":"अंग्रेज़ी",
+  "Computer":"कंप्यूटर",
+  "General Knowledge":"सामान्य ज्ञान"
+ };
+ return dict[word]||word;
+}
+
+function toggleLanguage(){
+ hindi=!hindi;
+ document.getElementById("langBtn").textContent=hindi?"English":"हिंदी";
+ showHome();
+}
+
+/* ======================================
+   JARVI AI - FREE NOTES SEARCH SYSTEM
+====================================== */
+
+/*
+  IMPORTANT:
+  Add the filename of each new Notes HTML page here.
+
+  Example:
+  "economics.html",
+  "class12.html"
+
+  Pages should be in the same GitHub Pages folder
+  as this index.html file.
+*/
+
+const JARVI_NOTE_PAGES=[
+ "bst.html",
+ "accountancy.html",
+ "economics.html"
+];
+
+const jarviModal=document.getElementById("jarvi-modal");
+const jarviMessages=document.getElementById("jarvi-messages");
+const jarviInput=document.getElementById("jarvi-input");
+const jarviSend=document.getElementById("jarvi-send");
+const jarviStatus=document.getElementById("jarvi-status");
+
+let jarviKnowledge=[];
+let jarviLoaded=false;
+let jarviLoading=false;
+
+/* Add chat message */
+function jarviAddMessage(text,type){
+ const div=document.createElement("div");
+ div.className="jarvi-msg "+(type==="user"?"jarvi-user":"jarvi-bot");
+ div.textContent=text;
+ jarviMessages.appendChild(div);
+ jarviMessages.scrollTop=jarviMessages.scrollHeight;
+ return div;
+}
+
+/* Convert HTML page into searchable text */
+function jarviExtractText(html){
+ const doc=new DOMParser().parseFromString(html,"text/html");
+
+ doc.querySelectorAll(
+  "script,style,noscript,iframe,svg,header,footer,nav"
+ ).forEach(el=>el.remove());
+
+ const text=doc.body ? doc.body.innerText : "";
+
+ return text
+  .replace(/\s+/g," ")
+  .trim();
+}
+
+/* Break Notes into smaller passages */
+function jarviMakeChunks(text,pageName){
+ const sentences=text
+  .split(/(?<=[.!?।])\s+/)
+  .map(s=>s.trim())
+  .filter(s=>s.length>25);
+
+ const chunks=[];
+ let current="";
+
+ sentences.forEach(sentence=>{
+  if((current+" "+sentence).length>900 && current){
+   chunks.push({
+    text:current.trim(),
+    source:pageName
+   });
+   current="="section-title">${hindi?"आप क्या सीखना चाहते हैं?":"What do you want to learn?"}</h2>
  <p class="sub">${hindi?"अपनी पसंद का विकल्प चुनें।":"Choose an option to get started."}</p>
  <div class="grid">
   <button class="tile" onclick="showPage('explore')"><span class="emoji">📚</span><strong>${hindi?"विषय पढ़ें":"Explore Subjects"}</strong><small>${hindi?"अपनी कक्षा और विषय चुनें":"Choose your class and subject"}</small></button>
