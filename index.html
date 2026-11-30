@@ -179,80 +179,182 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
   <div id="jarvi-note">Jarvi AI can make mistakes. Verify important answers.</div>
  </div>
 </div>
-
+ 
 <script>
 (function(){
- const API_URL="YOUR_CLOUDFLARE_WORKER_URL";
+  const modal = document.getElementById("jarvi-modal");
+  const messages = document.getElementById("jarvi-messages");
+  const input = document.getElementById("jarvi-input");
+  const send = document.getElementById("jarvi-send");
 
- const modal=document.getElementById("jarvi-modal");
- const messages=document.getElementById("jarvi-messages");
- const input=document.getElementById("jarvi-input");
- const send=document.getElementById("jarvi-send");
- let history=[];
+  // LearnSphere ke study pages
+  const pages = [
+    "bst.html",
+    "accountancy.html"
+  ];
 
- function addMessage(text,type){
-  const div=document.createElement("div");
-  div.className="jarvi-msg "+(type==="user"?"jarvi-user":"jarvi-bot");
-  div.textContent=text;
-  messages.appendChild(div);
-  messages.scrollTop=messages.scrollHeight;
-  return div;
- }
+  let knowledge = [];
+  let loaded = false;
 
- document.getElementById("jarvi-launch").onclick=()=>{
-  modal.style.display="flex";
-  input.focus();
- };
-
- document.getElementById("jarvi-close").onclick=()=>{
-  modal.style.display="none";
- };
-
- modal.onclick=e=>{
-  if(e.target===modal)modal.style.display="none";
- };
-
- document.getElementById("jarvi-new").onclick=()=>{
-  history=[];
-  messages.innerHTML="";
-  addMessage("Namaste! 👋 Naya chat shuru karein. Kya seekhna chahenge?","bot");
- };
-
- document.getElementById("jarvi-form").onsubmit=async e=>{
-  e.preventDefault();
-  const question=input.value.trim();
-  if(!question || send.disabled)return;
-
-  addMessage(question,"user");
-  history.push({role:"user",content:question});
-  input.value="";
-  send.disabled=true;
-
-  const loading=addMessage("Jarvi AI is thinking...","bot");
-
-  try{
-   const response=await fetch(API_URL,{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({messages:history.slice(-12)})
-   });
-
-   const data=await response.json();
-   if(!response.ok)throw new Error(data.error||"Request failed");
-
-   const answer=data.answer||"Koi jawab nahi mila.";
-   loading.textContent=answer;
-   history.push({role:"assistant",content:answer});
-  }catch(error){
-   loading.textContent="Connection problem! Please try again.";
-   history.pop();
-   console.error(error);
-  }finally{
-   send.disabled=false;
-   input.focus();
-   messages.scrollTop=messages.scrollHeight;
+  function addMessage(text, type){
+    const div = document.createElement("div");
+    div.className = "jarvi-msg " +
+      (type === "user" ? "jarvi-user" : "jarvi-bot");
+    div.textContent = text;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+    return div;
   }
- };
+
+  function cleanText(html){
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("style, noscript").forEach(x => x.remove());
+
+    // Scripts contain the Notes data in LearnSphere.
+    const scripts = [...doc.querySelectorAll("script")]
+      .map(s => s.textContent).join("\n");
+
+    const visible = doc.body ? doc.body.innerText : "";
+    return (visible + "\n" + scripts)
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .slice(0, 500000);
+  }
+
+  async function loadNotes(){
+    if(loaded) return;
+    loaded = true;
+
+    const results = await Promise.allSettled(
+      pages.map(async page => {
+        const response = await fetch(page);
+        if(!response.ok) throw new Error(page);
+        const html = await response.text();
+        return {name: page, text: cleanText(html)};
+      })
+    );
+
+    knowledge = results
+      .filter(r => r.status === "fulfilled")
+      .map(r => r.value);
+  }
+
+  function words(text){
+    return text.toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter(w => w.length > 2);
+  }
+
+  function findAnswer(question){
+    const queryWords = [...new Set(words(question))];
+
+    if(!queryWords.length) return null;
+
+    let best = null;
+    let bestScore = 0;
+
+    knowledge.forEach(source => {
+      const text = source.text;
+      const lower = text.toLowerCase();
+
+      // Search matching passages around question keywords
+      queryWords.forEach(word => {
+        let position = 0;
+
+        while((position = lower.indexOf(word, position)) !== -1){
+          const start = Math.max(0, position - 350);
+          const end = Math.min(text.length, position + 650);
+          const passage = text.slice(start, end);
+          const passageLower = passage.toLowerCase();
+
+          let score = 0;
+          queryWords.forEach(w => {
+            if(passageLower.includes(w)) score++;
+          });
+
+          if(score > bestScore){
+            bestScore = score;
+            best = {
+              name: source.name,
+              text: passage.trim()
+            };
+          }
+
+          position += word.length;
+        }
+      });
+    });
+
+    if(!best || bestScore < 2) return null;
+
+    return "📚 LearnSphere Notes se mila jawab:\n\n" +
+      best.text +
+      "\n\nSource: " + best.name;
+  }
+
+  document.getElementById("jarvi-launch").onclick = async () => {
+    modal.style.display = "flex";
+    input.focus();
+
+    if(!loaded){
+      const status = addMessage(
+        "Notes load ho rahe hain... thoda wait karein.",
+        "bot"
+      );
+
+      try{
+        await loadNotes();
+        status.textContent =
+          "Namaste! 👋 Jarvi AI taiyar hai. Main abhi LearnSphere ke uploaded Notes mein jawab khoj sakta hoon.";
+      }catch(error){
+        status.textContent =
+          "Notes load nahi ho paaye. Internet connection check karein.";
+      }
+    }
+  };
+
+  document.getElementById("jarvi-close").onclick = () => {
+    modal.style.display = "none";
+  };
+
+  modal.onclick = e => {
+    if(e.target === modal) modal.style.display = "none";
+  };
+
+  document.getElementById("jarvi-new").onclick = () => {
+    messages.innerHTML = "";
+    addMessage("Namaste! 👋 Naya chat shuru karein.", "bot");
+  };
+
+  document.getElementById("jarvi-form").onsubmit = async e => {
+    e.preventDefault();
+
+    const question = input.value.trim();
+    if(!question || send.disabled) return;
+
+    addMessage(question, "user");
+    input.value = "";
+    send.disabled = true;
+
+    const loading = addMessage("Jarvi Notes mein jawab khoj raha hai...", "bot");
+
+    try{
+      await loadNotes();
+
+      const answer = findAnswer(question);
+
+      loading.textContent = answer ||
+        "Maaf kijiye! Mujhe abhi uploaded LearnSphere Notes mein is sawal ka relevant jawab nahi mila. Ho sakta hai iska chapter abhi upload na hua ho.";
+    }catch(error){
+      loading.textContent =
+        "Notes load nahi ho paaye. Kripya dobara try karein.";
+    }finally{
+      send.disabled = false;
+      input.focus();
+      messages.scrollTop = messages.scrollHeight;
+    }
+  };
 })();
 </script>
   
