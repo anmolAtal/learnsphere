@@ -187,168 +187,180 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
   const input = document.getElementById("jarvi-input");
   const send = document.getElementById("jarvi-send");
 
-  // LearnSphere ke study pages
-  const pages = [
-    "bst.html",
-    "accountancy.html"
-  ];
-
+  // In tino uploaded study pages ko Jarvi read karega.
+  const pages = ["bst.html", "accountancy.html", "economics-1.html"];
   let knowledge = [];
   let loaded = false;
+  let loading = null;
 
   function addMessage(text, type){
     const div = document.createElement("div");
-    div.className = "jarvi-msg " +
-      (type === "user" ? "jarvi-user" : "jarvi-bot");
+    div.className = "jarvi-msg " + (type === "user" ? "jarvi-user" : "jarvi-bot");
     div.textContent = text;
     messages.appendChild(div);
     messages.scrollTop = messages.scrollHeight;
     return div;
   }
 
-  function cleanText(html){
+  // Script ke andar sirf chapter-data array extract hota hai; poora script text nahi.
+  function extractArray(scriptText, variableName){
+    const re = new RegExp("(?:const|let|var)\\s+" + variableName + "\\s*=\\s*");
+    const match = re.exec(scriptText);
+    if(!match) return null;
+    const begin = match.index + match[0].length;
+    let depth = 0, quote = null, escaped = false;
+    for(let i=begin; i<scriptText.length; i++){
+      const ch = scriptText[i];
+      if(quote){
+        if(escaped) escaped = false;
+        else if(ch === "\\") escaped = true;
+        else if(ch === quote) quote = null;
+        continue;
+      }
+      if(ch === "'" || ch === '"' || ch === '`'){ quote = ch; continue; }
+      if(ch === '[') depth++;
+      if(ch === ']'){
+        depth--;
+        if(depth === 0){
+          const literal = scriptText.slice(begin, i + 1);
+          try { return (new Function("return (" + literal + ")"))(); }
+          catch(error){ console.warn("Jarvi data parse error:", variableName, error); return null; }
+        }
+      }
+    }
+    return null;
+  }
+
+  function addChapterData(records, subject, output){
+    if(!Array.isArray(records)) return;
+    records.forEach((chapter, index) => {
+      if(!chapter || typeof chapter !== "object") return;
+      const title = chapter.title || ("Chapter " + (index + 1));
+      const chapterName = subject + " — " + title;
+      if(Array.isArray(chapter.notes)){
+        chapter.notes.forEach(note => {
+          if(!Array.isArray(note)) return;
+          const heading = String(note[0] || "");
+          const body = note.slice(1).filter(v => typeof v === "string" && v.trim()).join("\n");
+          if(body.trim()) output.push({source:chapterName, kind:"Study Notes", title:heading, text:body.trim()});
+        });
+      }
+      if(Array.isArray(chapter.qa)){
+        chapter.qa.forEach((item, i) => {
+          if(Array.isArray(item) && item.length >= 2)
+            output.push({source:chapterName, kind:"Important Q&A", title:"Q"+(i+1)+". "+item[0], text:String(item[1])});
+        });
+      }
+      if(Array.isArray(chapter.quiz)){
+        chapter.quiz.forEach((item, i) => {
+          if(Array.isArray(item) && item.length >= 3){
+            const options = Array.isArray(item[1]) ? item[1] : [];
+            const answer = options[item[2]];
+            output.push({source:chapterName, kind:"Quiz", title:"Q"+(i+1)+". "+item[0], text:answer ? "Correct answer: "+answer : ""});
+          }
+        });
+      }
+    });
+  }
+
+  async function readStudyPage(page){
+    const response = await fetch(page, {cache:"no-store"});
+    if(!response.ok) throw new Error(page + " (HTTP " + response.status + ")");
+    const html = await response.text();
     const doc = new DOMParser().parseFromString(html, "text/html");
-    doc.querySelectorAll("style, noscript").forEach(x => x.remove());
-
-    // Scripts contain the Notes data in LearnSphere.
-    const scripts = [...doc.querySelectorAll("script")]
-      .map(s => s.textContent).join("\n");
-
-    const visible = doc.body ? doc.body.innerText : "";
-    return (visible + "\n" + scripts)
-      .replace(/<[^>]*>/g, " ")
-      .replace(/\s+/g, " ")
-      .slice(0, 500000);
+    const scriptText = [...doc.querySelectorAll("script")].map(s => s.textContent || "").join("\n");
+    const output = [];
+    if(page === "bst.html"){
+      addChapterData(extractArray(scriptText, "C"), "Business Studies", output);
+    } else {
+      const subject = page === "accountancy.html" ? "Accountancy" : "Economics";
+      addChapterData(extractArray(scriptText, "chapters"), subject, output);
+    }
+    if(!output.length) throw new Error("Study data not found in " + page);
+    return output;
   }
 
   async function loadNotes(){
     if(loaded) return;
-    loaded = true;
-
-    const results = await Promise.allSettled(
-      pages.map(async page => {
-        const response = await fetch(page);
-        if(!response.ok) throw new Error(page);
-        const html = await response.text();
-        return {name: page, text: cleanText(html)};
-      })
-    );
-
-    knowledge = results
-      .filter(r => r.status === "fulfilled")
-      .map(r => r.value);
+    if(loading) return loading;
+    loading = Promise.allSettled(pages.map(readStudyPage)).then(results => {
+      knowledge = results.filter(r => r.status === "fulfilled").flatMap(r => r.value);
+      const failed = results.filter(r => r.status === "rejected").length;
+      loaded = true;
+      return {count:knowledge.length, failed};
+    }).finally(() => { loading = null; });
+    return loading;
   }
 
+  const stopWords = new Set(("the and for are was were this that with from into about what when where which who why how tell explain define meaning of is in on to a an do does did me my your please can could should would mujhe batao kya kaise kyu kyun kab kahan hai hain tha thi ke ka ki ko se par aur ek iska iski iska matlab samjhao karo kro").split(/\s+/));
   function words(text){
-    return text.toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, " ")
-      .split(/\s+/)
-      .filter(w => w.length > 2);
+    return String(text).toLowerCase().normalize("NFKC")
+      .replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/)
+      .filter(w => w.length > 2 && !stopWords.has(w));
   }
 
   function findAnswer(question){
     const queryWords = [...new Set(words(question))];
-
-    if(!queryWords.length) return null;
-
-    let best = null;
-    let bestScore = 0;
-
-    knowledge.forEach(source => {
-      const text = source.text;
-      const lower = text.toLowerCase();
-
-      // Search matching passages around question keywords
+    if(!queryWords.length || !knowledge.length) return null;
+    const ranked = knowledge.map(item => {
+      const full = (item.title + " " + item.text).toLowerCase();
+      const title = item.title.toLowerCase();
+      let score = 0;
       queryWords.forEach(word => {
-        let position = 0;
-
-        while((position = lower.indexOf(word, position)) !== -1){
-          const start = Math.max(0, position - 350);
-          const end = Math.min(text.length, position + 650);
-          const passage = text.slice(start, end);
-          const passageLower = passage.toLowerCase();
-
-          let score = 0;
-          queryWords.forEach(w => {
-            if(passageLower.includes(w)) score++;
-          });
-
-          if(score > bestScore){
-            bestScore = score;
-            best = {
-              name: source.name,
-              text: passage.trim()
-            };
-          }
-
-          position += word.length;
-        }
+        if(title.includes(word)) score += 3;
+        else if(full.includes(word)) score += 1;
       });
-    });
-
-    if(!best || bestScore < 2) return null;
-
-    return "📚 LearnSphere Notes se mila jawab:\n\n" +
-      best.text +
-      "\n\nSource: " + best.name;
+      const exactPhrase = question.toLowerCase().trim();
+      if(exactPhrase.length > 5 && full.includes(exactPhrase)) score += 5;
+      return {item, score};
+    }).filter(x => x.score > 0).sort((a,b) => b.score-a.score);
+    if(!ranked.length || ranked[0].score < 2) return null;
+    const top = ranked.slice(0, 2).filter((x,i) => i===0 || x.score >= ranked[0].score-1);
+    return "📚 LearnSphere ke uploaded notes se jawab:\n\n" + top.map(({item}) =>
+      (item.kind === "Important Q&A" ? item.title : item.title) + "\n" + item.text +
+      "\n\n📖 Source: " + item.source + " (" + item.kind + ")"
+    ).join("\n\n────────────\n\n") +
+    "\n\nAgar aap chaho to isi topic ko aur simple language mein samjhaane ke liye pooch sakte ho.";
   }
 
   document.getElementById("jarvi-launch").onclick = async () => {
     modal.style.display = "flex";
     input.focus();
-
     if(!loaded){
-      const status = addMessage(
-        "Notes load ho rahe hain... thoda wait karein.",
-        "bot"
-      );
-
+      const status = addMessage("📚 BST, Accountancy aur Economics ke study data load ho rahe hain...", "bot");
       try{
-        await loadNotes();
-        status.textContent =
-          "Namaste! 👋 Jarvi AI taiyar hai. Main abhi LearnSphere ke uploaded Notes mein jawab khoj sakta hoon.";
+        const result = await loadNotes();
+        status.textContent = result.count
+          ? "Namaste! 👋 Jarvi taiyar hai. Maine " + result.count + " notes, Q&A aur quiz entries load ki hain." + (result.failed ? " Kuch pages load nahi hue; unke liye file name check karein." : "")
+          : "Study data nahi mila. Check karein ki bst.html, accountancy.html aur economics-1.html isi website folder mein uploaded hain.";
       }catch(error){
-        status.textContent =
-          "Notes load nahi ho paaye. Internet connection check karein.";
+        status.textContent = "Notes load nahi ho paaye. Internet ya uploaded page filenames check karein. Detail: " + error.message;
       }
     }
   };
 
-  document.getElementById("jarvi-close").onclick = () => {
-    modal.style.display = "none";
-  };
-
-  modal.onclick = e => {
-    if(e.target === modal) modal.style.display = "none";
-  };
-
+  document.getElementById("jarvi-close").onclick = () => { modal.style.display = "none"; };
+  modal.onclick = e => { if(e.target === modal) modal.style.display = "none"; };
   document.getElementById("jarvi-new").onclick = () => {
     messages.innerHTML = "";
-    addMessage("Namaste! 👋 Naya chat shuru karein.", "bot");
+    addMessage("Namaste! 👋 Naya chat shuru karein. Main LearnSphere ke uploaded chapters mein jawab khoj sakta hoon.", "bot");
   };
 
   document.getElementById("jarvi-form").onsubmit = async e => {
     e.preventDefault();
-
     const question = input.value.trim();
     if(!question || send.disabled) return;
-
     addMessage(question, "user");
     input.value = "";
     send.disabled = true;
-
-    const loading = addMessage("Jarvi Notes mein jawab khoj raha hai...", "bot");
-
+    const loadingMessage = addMessage("Jarvi uploaded study material mein relevant answer khoj raha hai...", "bot");
     try{
       await loadNotes();
-
       const answer = findAnswer(question);
-
-      loading.textContent = answer ||
-        "Maaf kijiye! Mujhe abhi uploaded LearnSphere Notes mein is sawal ka relevant jawab nahi mila. Ho sakta hai iska chapter abhi upload na hua ho.";
+      loadingMessage.textContent = answer ||
+        "Maaf kijiye! Mujhe is sawal ka relevant jawab abhi uploaded BST, Accountancy ya Economics material mein nahi mila. Ho sakta hai chapter mein ye topic abhi add na hua ho.";
     }catch(error){
-      loading.textContent =
-        "Notes load nahi ho paaye. Kripya dobara try karein.";
+      loadingMessage.textContent = "Study pages load nahi ho paaye. Kripya check karein ki teeno HTML files index.html ke saath same folder mein hain.";
     }finally{
       send.disabled = false;
       input.focus();
@@ -451,123 +463,4 @@ function showPage(page){
  <p class="sub">${hindi?"सीखने के अलग-अलग तरीके":"Different ways to understand a topic."}</p>
  <div class="grid">
   <button class="tile" onclick="openSubject('Science')"><span class="emoji">🎞️</span><strong>Visual Lessons</strong><small>Learn with visual explanations</small></button>
-  <button class="tile" onclick="openSubject('Mathematics')"><span class="emoji">🧮</span><strong>Practice Models</strong><small>Understand through examples</small></button>
-  <button class="tile" onclick="openSubject('Social Science')"><span class="emoji">🗺️</span><strong>Diagrams & Maps</strong><small>Explore concepts visually</small></button>
- </div>
- <div class="panel"><h3>More learning features coming soon!</h3><p class="sub">Animated lessons, videos, interactive models and chapter-wise learning resources will be added step by step.</p></div>`;
- }
- else if(page==="quiz"){showQuiz();}
- else if(page==="about"){
- app.innerHTML=`
- <button class="back" onclick="showHome()">← Back to Home</button>
- <section class="hero"><div class="tag">OUR MISSION</div><h1>About LearnSphere</h1>
- <p>LearnSphere is a student-focused learning platform designed to make education easier, more engaging and accessible.</p></section>
- <div class="panel"><h2>Our Vision 🌟</h2><p class="sub">To help students learn through simple explanations, visual learning, practice and curiosity.</p>
- <h2>Our Goal 🎯</h2><p class="sub">Build a useful learning space for students across different classes, subjects and boards.</p></div>`;
- }
-}
-
-function openSubject(subject){
- selectedSubject=subject;
- if(subject==="Commerce"){
-  document.getElementById("app").innerHTML=`
-  <button class="back" onclick="showPage('explore')">← Back</button>
-  <section class="hero">
-   <div class="tag">CLASS 11 · COMMERCE</div>
-   <h1>📊 Commerce</h1>
-   <p>Choose your commerce subject and start learning.</p>
-  </section>
-  <h2 class="section-title">Commerce Subjects</h2>
-  <div class="grid">
-   <button class="tile" onclick="location.href='bst.html'">
-    <span class="emoji">📚</span>
-    <strong>Business Studies</strong>
-    <small>Chapter-wise Notes, Important Q&A and Quizzes · Chapters 1–11</small>
-   </button>
-   <button class="tile" onclick="location.href='accountancy.html'">
-    <span class="emoji">🧮</span>
-    <strong>Accountancy</strong>
-    <small>Chapter-wise Notes, Important Q&A and Quizzes · Chapters 1–9</small>
-   </button>
-   <button class="tile" onclick="location.href='economics.html'">
-    <span class="emoji">📈</span>
-    <strong>Economics</strong>
-    <small>Statistics and Indian Economic Development · 16 Chapters</small>
-   </button>
-  </div>`;
-  return;
- }
- document.getElementById("app").innerHTML=`
- <button class="back" onclick="showPage('explore')">← Back to Subjects</button>
- <section class="hero"><div class="tag">${selectedClass.toUpperCase()}</div><h1>${subject}</h1>
- <p>Welcome to ${subject}. Choose a learning activity below.</p></section>
- <h2 class="section-title">Learning options</h2>
- <div class="grid">
-  <button class="tile" onclick="showChapterInfo('Chapter-wise Notes')"><span class="emoji">📝</span><strong>Chapter-wise Notes</strong><small>Simple and easy explanations</small></button>
-  <button class="tile" onclick="showChapterInfo('Visual Learning')"><span class="emoji">🎨</span><strong>Visual Learning</strong><small>Diagrams and visual concepts</small></button>
-  <button class="tile" onclick="showChapterInfo('Practice Questions')"><span class="emoji">✍️</span><strong>Practice Questions</strong><small>Improve your understanding</small></button>
-  <button class="tile" onclick="showPage('quiz')"><span class="emoji">🧩</span><strong>Take a Quiz</strong><small>Test your knowledge</small></button>
- </div>
- <div id="chapterInfo" class="panel"><h3>Start exploring!</h3><p class="sub">Select a learning option above.</p></div>`;
-}
-
-function showChapterInfo(type){
- document.getElementById("chapterInfo").innerHTML=`
- <h3>${type}</h3>
- <p class="sub">This section is ready for learning content. Chapter-wise study material will be added in upcoming updates.</p>
- <p><strong>Selected:</strong> ${selectedClass} · ${selectedSubject}</p>`;
-}
-
-const quizQuestions=[
- {q:"Which planet is known as the Red Planet?",a:["Earth","Mars","Jupiter","Venus"],correct:1,why:"Mars is called the Red Planet because of its reddish appearance."},
- {q:"What is 12 × 8?",a:["84","92","96","108"],correct:2,why:"12 multiplied by 8 equals 96."},
- {q:"Which gas do plants absorb from the air?",a:["Oxygen","Carbon dioxide","Nitrogen","Hydrogen"],correct:1,why:"Plants use carbon dioxide during photosynthesis."}
-];
-let qIndex=0,score=0;
-function showQuiz(){
- qIndex=0;score=0;renderQuestion();
-}
-function renderQuestion(){
- const app=document.getElementById("app");
- if(qIndex>=quizQuestions.length){
- app.innerHTML=`<button class="back" onclick="showHome()">← Home</button>
- <div class="hero"><div class="tag">QUIZ COMPLETED</div><h1>🎉 Great Work!</h1>
- <h2>Your score: ${score} / ${quizQuestions.length}</h2>
- <p>${score===3?"Excellent! Perfect score.":"Good effort! Keep learning and try again."}</p>
- <button class="primary" onclick="showQuiz()">Try Again</button></div>`;
- return;
- }
- let q=quizQuestions[qIndex];
- app.innerHTML=`<button class="back" onclick="showHome()">← Back to Home</button>
- <h1>🧩 Quick Quiz</h1><p class="sub">Question ${qIndex+1} of ${quizQuestions.length}</p>
- <div class="panel"><div class="question">${q.q}</div>
- ${q.a.map((a,i)=>`<button class="option" onclick="answer(${i})">${a}</button>`).join("")}
- <div id="message"></div></div>`;
-}
-function answer(choice){
- const q=quizQuestions[qIndex];
- const msg=document.getElementById("message");
- if(!msg||msg.dataset.done)return;
- msg.dataset.done="yes";
- if(choice===q.correct){score++;msg.innerHTML="✅ Correct! "+q.why;}
- else{msg.innerHTML="❌ Not quite. Correct answer: "+q.a[q.correct]+". "+q.why;}
- document.querySelectorAll(".option").forEach(b=>b.disabled=true);
- const next=document.createElement("button");
- next.className="primary";next.textContent="Next Question →";
- next.style.marginTop="15px";next.onclick=()=>{qIndex++;renderQuestion();};
- msg.after(next);
-}
-
-function translate(word){
- const dict={"Science":"विज्ञान","Mathematics":"गणित","Social Science":"सामाजिक विज्ञान","English":"अंग्रेज़ी","Computer":"कंप्यूटर","General Knowledge":"सामान्य ज्ञान"};
- return dict[word]||word;
-}
-function toggleLanguage(){
- hindi=!hindi;
- document.getElementById("langBtn").textContent=hindi?"English":"हिंदी";
- showHome();
-}
-showHome();
-</script>
-</body>
-  </html>
+  <button class
