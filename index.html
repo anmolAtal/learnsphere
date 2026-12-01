@@ -300,54 +300,8 @@ function toggleLanguage(){
 showHome();
 </script>
 </body>
-</html>.textContent =
-          "Notes load nahi ho paaye. Internet connection check karein.";
-      }
-    }
-  };
-
-  document.getElementById("jarvi-close").onclick = () => {
-    modal.style.display = "none";
-  };
-
-  modal.onclick = e => {
-    if(e.target === modal) modal.style.display = "none";
-  };
-
-  document.getElementById("jarvi-new").onclick = () => {
-    messages.innerHTML = "";
-    addMessage("Namaste! 👋 Naya chat shuru karein.", "bot");
-  };
-
-  document.getElementById("jarvi-form").onsubmit = async e => {
-    e.preventDefault();
-
-    const question = input.value.trim();
-    if(!question || send.disabled) return;
-
-    addMessage(question, "user");
-    input.value = "";
-    send.disabled = true;
-
-    const loading = addMessage("Jarvi Notes mein jawab khoj raha hai...", "bot");
-
-    try{
-      await loadNotes();
-
-      const answer = findAnswer(question);
-
-      loading.textContent = answer ||
-        "Maaf kijiye! Mujhe abhi uploaded LearnSphere Notes mein is sawal ka relevant jawab nahi mila. Ho sakta hai iska chapter abhi upload na hua ho.";
-    }catch(error){
-      loading.textContent =
-        "Notes load nahi ho paaye. Kripya dobara try karein.";
-    }finally{
-      send.disabled = false;
-      input.focus();
-      messages.scrollTop = messages.scrollHeight;
-    }
-  };
-})();
+</html>
+      
 </script>
   
 <body>
