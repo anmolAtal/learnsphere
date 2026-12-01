@@ -548,3 +548,39 @@ function renderQuestion(){
  <p>${score===3?"Excellent! Perfect score.":"Good effort! Keep learning and try again."}</p>
  <button class="primary" onclick="showQuiz()">Try Again</button></div>`;
  return;
+ }
+ let q=quizQuestions[qIndex];
+ app.innerHTML=`<button class="back" onclick="showHome()">← Back to Home</button>
+ <h1>🧩 Quick Quiz</h1><p class="sub">Question ${qIndex+1} of ${quizQuestions.length}</p>
+ <div class="panel"><div class="question">${q.q}</div>
+ ${q.a.map((a,i)=>`<button class="option" onclick="answer(${i})">${a}</button>`).join("")}
+ <div id="message"></div></div>`;
+}
+function answer(choice){
+ const q=quizQuestions[qIndex];
+ const msg=document.getElementById("message");
+ if(!msg||msg.dataset.done)return;
+ msg.dataset.done="yes";
+ if(choice===q.correct){score++;msg.innerHTML="✅ Correct! "+q.why;}
+ else{msg.innerHTML="❌ Not quite. Correct answer: "+q.a[q.correct]+". "+q.why;}
+ document.querySelectorAll(".option").forEach(b=>b.disabled=true);
+ const next=document.createElement("button");
+ next.className="primary";next.textContent="Next Question →";
+ next.style.marginTop="15px";next.onclick=()=>{qIndex++;renderQuestion();};
+ msg.after(next);
+}
+
+function translate(word){
+ const dict={"Science":"विज्ञान","Mathematics":"गणित","Social Science":"सामाजिक विज्ञान","English":"अंग्रेज़ी","Computer":"कंप्यूटर","General Knowledge":"सामान्य ज्ञान"};
+ return dict[word]||word;
+}
+function toggleLanguage(){
+ hindi=!hindi;
+ document.getElementById("langBtn").textContent=hindi?"English":"हिंदी";
+ showHome();
+}
+showHome();
+</script>
+</body>
+  </html>
+  
