@@ -167,7 +167,7 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
    <div class="jarvi-msg jarvi-bot">
     Namaste! 👋 Main Jarvi AI hoon.
     Aap apne kisi bhi subject ya topic ke baare mein mujhse sawaal pooch sakte hain.
-    Main aapko simple Hindi ya English mein samjhaunga.
+    Main aapko simple Hindi ya English language mein samjha dunga☺️.
    </div>
   </div>
 
@@ -343,7 +343,7 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
   modal.onclick = e => { if(e.target === modal) modal.style.display = "none"; };
   document.getElementById("jarvi-new").onclick = () => {
     messages.innerHTML = "";
-    addMessage("Namaste! 👋 Naya chat shuru karein. Main LearnSphere ke uploaded chapters mein jawab khoj sakta hoon.", "bot");
+    addMessage("Namaste! 👋 Naya chat shuru ho gaya hai👍🏻. Main LearnSphere ke uploaded chapters mein jawab khoj sakta hoon😎.", "bot");
   };
 
   document.getElementById("jarvi-form").onsubmit = async e => {
@@ -358,7 +358,7 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
       await loadNotes();
       const answer = findAnswer(question);
       loadingMessage.textContent = answer ||
-        "Maaf kijiye! Mujhe is sawal ka relevant jawab abhi uploaded BST, Accountancy ya Economics material mein nahi mila. Ho sakta hai chapter mein ye topic abhi add na hua ho.";
+        "Maaf kijiye!😔 Mujhe is sawal ka relevant jawab abhi uploaded BST, Accountancy ya Economics material mein nahi mila. Ho sakta hai chapter mein ye topic abhi add na hua ho.";
     }catch(error){
       loadingMessage.textContent = "Study pages load nahi ho paaye. Kripya check karein ki teeno HTML files index.html ke saath same folder mein hain.";
     }finally{
