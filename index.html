@@ -320,7 +320,7 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
       (item.kind === "Important Q&A" ? item.title : item.title) + "\n" + item.text +
       "\n\n📖 Source: " + item.source + " (" + item.kind + ")"
     ).join("\n\n────────────\n\n") +
-    "\n\nAgar aap chaho to isi topic ko aur simple language mein samjhaane ke liye pooch sakte ho.";
+    "\n\nAgar aap chaho to agala sawal pooch sakte ho, me aapko simple language me samjha dunga😊.";
   }
 
   document.getElementById("jarvi-launch").onclick = async () => {
@@ -331,8 +331,8 @@ footer{text-align:center;padding:25px;color:#8190ac;border-top:1px solid var(--b
       try{
         const result = await loadNotes();
         status.textContent = result.count
-          ? "Namaste! 👋 Jarvi taiyar hai. Maine " + result.count + " notes, Q&A aur quiz entries load ki hain." + (result.failed ? " Kuch pages load nahi hue; unke liye file name check karein." : "")
-          : "Study data nahi mila. Check karein ki bst.html, accountancy.html aur economics-1.html isi website folder mein uploaded hain.";
+          ? "Namaste! 👋 Jarvi taiyar hai. Maine " + result.count + " notes, Q&A aur quiz entries load ki hain, aap inse related sawal puch sakte hain." + (result.failed ? " Kuch pages load nahi hue; unke liye file name check karein." : "")
+          : "Study data nahi mila. Check karein ki bst.html, accountancy.html aur economics.html isi website folder mein uploaded hain.";
       }catch(error){
         status.textContent = "Notes load nahi ho paaye. Internet ya uploaded page filenames check karein. Detail: " + error.message;
       }
